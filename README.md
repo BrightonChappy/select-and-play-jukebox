@@ -45,9 +45,7 @@ Press **Start the jukebox**. You can change any of this later under **Music fold
 | Search your songs | The search box at the top (or press **/**) |
 | Podcasts | **Podcasts** (or press **P**). Search for a show and press **+ Follow**. New episodes get a blue **New Episode** tag, and it suggests episodes you might like. |
 | Internet radio and free music | **Internet** (or press **I**) |
-| Spotify | **Spotify**. In Spotify press Share, then Copy link, and paste it in the box. Songs, albums, playlists, artists and podcasts play in Spotify's own player and are kept under **Your Spotify**. There are ready-made playlists to try too. Spotify plays 30-second previews unless you log in inside its player. |
-| YouTube | **YouTube**. Search for anything, or paste a YouTube link: a video, a playlist, or a channel (or just its @name). On a channel press **Follow channel** and it stays under **Your channels**. |
-| TikTok | **TikTok**. In TikTok press Share, then Copy link, and paste it in the box. Videos play here, one after another, and are kept under **Your TikToks**. A link to someone's page keeps them under **People**. |
+| Spotify, YouTube, TikTok | Press **Spotify**, **YouTube** or **TikTok**. The real site opens in a jukebox window. Log in to your own account once and it stays logged in, with your playlists, subscriptions and For You page. Close that window and it keeps playing; press its key to bring it back. The key lights up while it's playing. Your jukebox music pauses when one of them starts, and they pause when you play your music. |
 | Favourites | The ♥ next to any song |
 | Open it | Click the jukebox icon in the tray by the clock (or the desktop icon) |
 | Hide it | Close the window with the **X**. The music keeps playing, and it goes back to the tray. |
@@ -104,8 +102,8 @@ Everything about you stays on your PC (in `%LOCALAPPDATA%\SelectAndPlay`). It on
 - Apple's podcast directory, for searching podcasts. No Apple account is needed.
 - The Internet Archive (archive.org), for free music.
 - radio-browser.info, for radio stations.
-- YouTube, only if you use the YouTube or Videos pages.
-- Spotify and TikTok, only if you use their pages. You don't need an account for either; logging in to Spotify inside its player is optional.
+- YouTube, also for the Videos page.
+- Spotify, YouTube and TikTok, only when you open them. Your logins for them are kept on your PC with the rest of the jukebox's data, like a web browser keeps them.
 
 There are no accounts, no adverts and no tracking.
 

@@ -1264,6 +1264,11 @@ except ImportError:
     yt_dlp = None
 NEED_YTDLP = "Video search needs yt-dlp. Run:  python -m pip install --user yt-dlp"
 VIDEO_N = 30
+# sites.py (Spotify / YouTube / TikTok windows) fills these in when the jukebox runs in its own window
+SITE_OPEN = None
+SITE_PAUSE = None
+SITES_PLAYING = []
+SITE_URLS = {"spotify": "https://open.spotify.com/", "youtube": "https://www.youtube.com/", "tiktok": "https://www.tiktok.com/"}
 IA_VIDEO_FORMATS = ["h.264", "h.264 IA", "MPEG4", "512Kb MPEG4", "h.264 HD"]  # first = preferred
 video_cache = {}   # (src, q) -> (time, result)
 yt_fmt_cache = {}  # video id -> (time, formats to merge)
@@ -1663,6 +1668,8 @@ class Handler(BaseHTTPRequestHandler):
                 who = "The Internet Archive" if src == "ia" else "YouTube"
                 msg = str(e) if isinstance(e, RuntimeError) else f"{who} didn't answer ({e})"
                 return self.send_json({"error": msg[:300]}, 502)
+        if path == "/api/sites":
+            return self.send_json({"playing": SITES_PLAYING, "windows": SITE_OPEN is not None})
         if path == "/api/embed/info":
             u = parse_qs(urlparse(self.path).query).get("u", [""])[0][:500]
             try:
@@ -1757,6 +1764,21 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        if path == "/api/site/open":
+            site = parse_qs(urlparse(self.path).query).get("s", [""])[0]
+            if site not in SITE_URLS:
+                return self.send_json({"error": "unknown site"}, 400)
+            ok = False
+            if SITE_OPEN:
+                try:
+                    ok = bool(SITE_OPEN(site))
+                except Exception:
+                    ok = False
+            return self.send_json({"ok": ok, "url": SITE_URLS[site]})
+        if path == "/api/site/pause":
+            if SITE_PAUSE:
+                threading.Thread(target=SITE_PAUSE, daemon=True).start()
+            return self.send_json({"ok": True})
         if path == "/api/quit":  # the Exit button: close the window, tray icon and music completely
             self.send_json({"ok": True})
             threading.Thread(target=quit_all, daemon=True).start()

@@ -216,6 +216,11 @@ def main():
     threading.Timer(10, keep_icon_visible).start()
 
     os.makedirs(DATA_DIR, exist_ok=True)
+    try:
+        import sites  # Spotify / YouTube / TikTok windows, logged in to your own accounts
+        sites.install(window)
+    except Exception:
+        pass  # never let them stop the jukebox opening
     webview.start(private_mode=False, storage_path=DATA_DIR, icon=ICON_PATH)
     # the window has gone (Quit, or Windows shutting down): take the tray icon with it
     global quitting
