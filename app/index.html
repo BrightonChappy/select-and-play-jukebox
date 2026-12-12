@@ -344,6 +344,11 @@ input[type=range]::-moz-range-thumb{width:10px;height:16px;background:var(--colo
 .key.spot{background:oklch(68% 0.17 150);color:oklch(20% 0.04 150);border-bottom-color:oklch(50% 0.14 150)}
 .key.yt{background:oklch(55% 0.22 27);color:var(--color-strip);border-bottom-color:oklch(40% 0.17 27)}
 .key.tok{background:oklch(18% 0.01 270);color:var(--color-strip);border-bottom-color:oklch(80% 0.13 195)}
+.sitebar{display:flex;align-items:center;gap:var(--space-2xs);margin:var(--space-sm) 0 var(--space-2xs)}
+.sitebar h1{font-family:var(--font-display);font-weight:800;font-size:var(--text-xl);text-transform:uppercase;margin:0 auto 0 0;line-height:1}
+.sitebar span{font-size:var(--text-xs);color:var(--color-ink-2);margin-right:var(--space-xs)}
+.sitehost{background:var(--color-frame);border-radius:4px;display:grid;place-items:center;color:var(--color-key);text-align:center;padding:var(--space-md)}
+html.siteon,body.siteon{overflow:hidden}
 .key.spot.lit,.key.yt.lit,.key.tok.lit{background:var(--color-lit);border-bottom-color:var(--color-lit-edge);color:var(--color-ink)}
 .vgrid{background:var(--color-frame);padding:var(--space-sm);border-radius:4px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,236px),1fr));gap:var(--space-sm)}
 .vcard{position:relative;background:var(--color-strip);border-top:4px solid var(--color-accent);border-bottom:4px solid var(--color-accent-2);cursor:pointer;display:flex;flex-direction:column;min-width:0}
@@ -451,9 +456,9 @@ input[type=range]::-moz-range-thumb{width:10px;height:16px;background:var(--colo
     <div class="hright">
       <label class="search"><input id="q" type="text" placeholder="Search songs, artists, moods…" autocomplete="off" aria-label="Search"><kbd>/</kbd></label>
       <a class="key ink" id="topBtn" href="#/top" title="Your most played songs (M)">Most played</a>
-      <button class="key spot" id="spBtn" data-site="spotify" title="Spotify, logged in to your own account">Spotify</button>
-      <button class="key yt" id="ytBtn" data-site="youtube" title="YouTube, logged in to your own account">YouTube</button>
-      <button class="key tok" id="ttBtn" data-site="tiktok" title="TikTok, logged in to your own account">TikTok</button>
+      <a class="key spot" id="spBtn" href="#/site/spotify" data-site="spotify" title="Spotify, logged in to your own account">Spotify</a>
+      <a class="key yt" id="ytBtn" href="#/site/youtube" data-site="youtube" title="YouTube, logged in to your own account">YouTube</a>
+      <a class="key tok" id="ttBtn" href="#/site/tiktok" data-site="tiktok" title="TikTok, logged in to your own account">TikTok</a>
       <a class="key ink" id="vidBtn" href="#/video" title="Music videos and any clip from the internet (W)">Videos</a>
       <a class="key ink" id="podBtn" href="#/pod" title="Your podcasts (P)">Podcasts</a>
       <a class="key red" id="netBtn" href="#/net" title="Free music from the internet (I)">Internet</a>
@@ -1727,25 +1732,57 @@ function vBars() {
 }
 
 
-// ───────────────────────────────────────────── Spotify, YouTube and TikTok: the real sites in their own jukebox windows
-// (sites.py) so you can log in to your own accounts; the key lights while that site is playing.
+// ───────────────────────────────────────────── Spotify, YouTube and TikTok inside the jukebox, logged in to your own accounts
+// The sites won't load inside a web page, so the jukebox window lays a browser of its own over
+// .sitehost (sites.py). Leaving the page hides it but it keeps playing; the key lights while it plays.
 // The jukebox music pauses when one starts, and they pause when the music starts.
-let SITEPLAY = [];
+const SITE_NAMES = {spotify: 'Spotify', youtube: 'YouTube', tiktok: 'TikTok'};
+let SITEPLAY = [], SITE = null, SITE_EMBED = null, siteHidden = true;
 function openWeb(url) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
-document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-site]'); if (!b) return;
-  e.preventDefault();
-  const r = await fetch('/api/site/open?s=' + b.dataset.site, {method: 'POST'}).then(r => r.json()).catch(() => null);
-  if (r && !r.ok && r.url) openWeb(r.url);  // in a web browser rather than the jukebox window: a new tab
+const sitePost = (act, d) => fetch('/api/site/' + act, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(d || {})}).then(r => r.json()).catch(() => null);
+function viewSite(name) {
+  if (!SITE_NAMES[name]) return notFound();
+  return `<div class="sitebar"><h1>${SITE_NAMES[name]}</h1><span>Log in once and it remembers you. Leave this page and it keeps playing.</span>
+    <button class="key sm" data-siteact="back">◀ Back</button><button class="key sm" data-siteact="reload">Home</button></div>
+    <div class="sitehost" id="siteHost">${SITE_EMBED === false ? `<div><p>${SITE_NAMES[name]} opens inside the jukebox when it runs in its own window.</p><button class="key red" data-siteopen="${name}">Open ${SITE_NAMES[name]} in a new tab</button></div>` : `Opening ${SITE_NAMES[name]}…`}</div>`;
+}
+// put the site exactly over the frame; again whenever the window changes size
+async function sitePlace() {
+  const host = $('#siteHost'); if (!SITE || !host) return;
+  const top = host.getBoundingClientRect().top, bottom = $('#panel').getBoundingClientRect().top - 10;
+  host.style.height = Math.max(200, bottom - top) + 'px';
+  if (SITE_EMBED === false || document.querySelector('#drawer.open,#full.open')) return siteHide();
+  const r = host.getBoundingClientRect();
+  const j = await sitePost('show', {s: SITE, x: r.left, y: r.top, w: r.width, h: r.height, vw: innerWidth, vh: innerHeight});
+  siteHidden = false;
+  if (j && !j.ok && SITE_EMBED !== false) { SITE_EMBED = false; route(); }
+}
+function siteHide() { if (!siteHidden) { siteHidden = true; sitePost('hide'); } }
+function siteRoute(v, a1) {
+  document.body.classList.toggle('siteon', v === 'site'); document.documentElement.classList.toggle('siteon', v === 'site');
+  document.querySelectorAll('[data-site]').forEach(k => k.classList.toggle('lit', (v === 'site' && a1 === k.dataset.site) || SITEPLAY.includes(k.dataset.site)));
+  if (v === 'site' && SITE_NAMES[a1]) { SITE = a1; requestAnimationFrame(sitePlace); }
+  else { SITE = null; siteHide(); }
+}
+window.addEventListener('resize', () => { clearTimeout(sitePlace._t); sitePlace._t = setTimeout(sitePlace, 150); });
+// the play list drawer and the big now-playing view would sit under the site, so it steps aside for them
+new MutationObserver(() => { if (SITE) sitePlace(); }).observe($('#drawer'), {attributes: true, attributeFilter: ['class']});
+new MutationObserver(() => { if (SITE) sitePlace(); }).observe($('#full'), {attributes: true, attributeFilter: ['class']});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-siteact],[data-siteopen]'); if (!b) return;
+  if (b.dataset.siteopen) return openWeb({spotify: 'https://open.spotify.com/', youtube: 'https://www.youtube.com/', tiktok: 'https://www.tiktok.com/'}[b.dataset.siteopen]);
+  if (SITE) sitePost(b.dataset.siteact, {s: SITE});
 });
-audio.addEventListener('play', () => { if (SITEPLAY.length) { SITEPLAY = []; fetch('/api/site/pause', {method: 'POST'}).catch(() => {}); } });
+audio.addEventListener('play', () => { if (SITEPLAY.length) { SITEPLAY = []; sitePost('pause'); } });
 setInterval(async () => {
   const j = await fetch('/api/sites').then(r => r.json()).catch(() => null); if (!j) return;
+  if (SITE_EMBED === null) { SITE_EMBED = j.embed; if (SITE && !j.embed) route(); }
   const started = j.playing.filter(x => !SITEPLAY.includes(x));
   SITEPLAY = j.playing;
-  if (started.length) { if (!audio.paused) { audio.pause(); toast('Music paused for ' + $(`[data-site="${started[0]}"]`).textContent); } if (vPlaying()) vPause(); }
-  document.querySelectorAll('[data-site]').forEach(k => k.classList.toggle('lit', SITEPLAY.includes(k.dataset.site)));
+  if (started.length) { if (!audio.paused) { audio.pause(); toast('Music paused for ' + SITE_NAMES[started[0]]); } if (vPlaying()) vPause(); }
+  document.querySelectorAll('[data-site]').forEach(k => k.classList.toggle('lit', SITE === k.dataset.site || SITEPLAY.includes(k.dataset.site)));
 }, 2000);
+fetch('/api/sites').then(r => r.json()).then(j => { SITE_EMBED = j.embed; }).catch(() => {});
 // YouTube channels you follow (S.ytChannels = [{name, q}]); a pasted channel link or @name shows its newest videos
 function ytFollowing(q) { return (S.ytChannels || []).some(c => c.q === q); }
 document.addEventListener('click', e => {
@@ -1778,6 +1815,7 @@ function route() {
     case 'net': html = viewNet(a1, a2); cur = ''; break;
     case 'pod': html = viewPods(a1); cur = ''; break;
     case 'video': html = viewVideo(a1, a2); cur = ''; break;
+    case 'site': html = viewSite(a1); cur = ''; break;
     default: html = viewBy('mood'); cur = 'mood';
   }
   page.innerHTML = html; renderDims(cur); markCurrent();
@@ -1788,6 +1826,7 @@ function route() {
   renderNP(); renderPlay(); if (!vOn()) audio.dispatchEvent(new Event('timeupdate'));
   if (onV && !a2 && a1 !== 'recent') page.querySelector('.netbox input')?.focus();
   $('#topBtn').classList.toggle('lit', v === 'top');
+  siteRoute(v, a1);
   $('#podBtn').classList.toggle('lit', v === 'pod' || a1.startsWith('pod-')); podBadge();
   $('#netBtn').classList.toggle('lit', v === 'net' || a1.startsWith('net-') || a1.startsWith('radio-'));
   if (v === 'net' && !a2) page.querySelector('.netbox input').focus();

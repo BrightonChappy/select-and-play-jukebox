@@ -1264,9 +1264,12 @@ except ImportError:
     yt_dlp = None
 NEED_YTDLP = "Video search needs yt-dlp. Run:  python -m pip install --user yt-dlp"
 VIDEO_N = 30
-# sites.py (Spotify / YouTube / TikTok windows) fills these in when the jukebox runs in its own window
-SITE_OPEN = None
+# sites.py (Spotify / YouTube / TikTok inside the window) fills these in when the jukebox runs in its own window
+SITE_SHOW = None
+SITE_HIDE = None
 SITE_PAUSE = None
+SITE_RELOAD = None
+SITE_BACK = None
 SITES_PLAYING = []
 SITE_URLS = {"spotify": "https://open.spotify.com/", "youtube": "https://www.youtube.com/", "tiktok": "https://www.tiktok.com/"}
 IA_VIDEO_FORMATS = ["h.264", "h.264 IA", "MPEG4", "512Kb MPEG4", "h.264 HD"]  # first = preferred
@@ -1669,7 +1672,7 @@ class Handler(BaseHTTPRequestHandler):
                 msg = str(e) if isinstance(e, RuntimeError) else f"{who} didn't answer ({e})"
                 return self.send_json({"error": msg[:300]}, 502)
         if path == "/api/sites":
-            return self.send_json({"playing": SITES_PLAYING, "windows": SITE_OPEN is not None})
+            return self.send_json({"playing": SITES_PLAYING, "embed": SITE_SHOW is not None})
         if path == "/api/embed/info":
             u = parse_qs(urlparse(self.path).query).get("u", [""])[0][:500]
             try:
@@ -1764,17 +1767,26 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
-        if path == "/api/site/open":
-            site = parse_qs(urlparse(self.path).query).get("s", [""])[0]
-            if site not in SITE_URLS:
-                return self.send_json({"error": "unknown site"}, 400)
-            ok = False
-            if SITE_OPEN:
-                try:
-                    ok = bool(SITE_OPEN(site))
-                except Exception:
-                    ok = False
-            return self.send_json({"ok": ok, "url": SITE_URLS[site]})
+        if path.startswith("/api/site/") and path != "/api/site/pause":
+            act = path.rsplit("/", 1)[1]
+            try:
+                d = json.loads(body or b"{}")
+            except ValueError:
+                d = {}
+            site = d.get("s", "")
+            try:
+                if act == "show" and SITE_SHOW and site in SITE_URLS:
+                    ok = bool(SITE_SHOW(site, *(float(d.get(k) or 0) for k in ("x", "y", "w", "h", "vw", "vh"))))
+                    return self.send_json({"ok": ok, "url": SITE_URLS[site]})
+                if act == "hide" and SITE_HIDE:
+                    SITE_HIDE()
+                elif act == "reload" and SITE_RELOAD and site in SITE_URLS:
+                    SITE_RELOAD(site)
+                elif act == "back" and SITE_BACK and site in SITE_URLS:
+                    SITE_BACK(site)
+            except Exception as e:
+                return self.send_json({"ok": False, "error": str(e)[:200], "url": SITE_URLS.get(site)})
+            return self.send_json({"ok": True, "url": SITE_URLS.get(site)})
         if path == "/api/site/pause":
             if SITE_PAUSE:
                 threading.Thread(target=SITE_PAUSE, daemon=True).start()

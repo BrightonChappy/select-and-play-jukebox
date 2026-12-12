@@ -45,7 +45,7 @@ Press **Start the jukebox**. You can change any of this later under **Music fold
 | Search your songs | The search box at the top (or press **/**) |
 | Podcasts | **Podcasts** (or press **P**). Search for a show and press **+ Follow**. New episodes get a blue **New Episode** tag, and it suggests episodes you might like. |
 | Internet radio and free music | **Internet** (or press **I**) |
-| Spotify, YouTube, TikTok | Press **Spotify**, **YouTube** or **TikTok**. The real site opens in a jukebox window. Log in to your own account once and it stays logged in, with your playlists, subscriptions and For You page. Close that window and it keeps playing; press its key to bring it back. The key lights up while it's playing. Your jukebox music pauses when one of them starts, and they pause when you play your music. |
+| Spotify, YouTube, TikTok | Press **Spotify**, **YouTube** or **TikTok**. The real site opens inside the jukebox. Log in to your own account once and it stays logged in, with your playlists, subscriptions and For You page. Go to another page and it keeps playing; the key lights up while it's playing. Your jukebox music pauses when one of them starts, and they pause when you play your music. |
 | Favourites | The ♥ next to any song |
 | Open it | Click the jukebox icon in the tray by the clock (or the desktop icon) |
 | Hide it | Close the window with the **X**. The music keeps playing, and it goes back to the tray. |

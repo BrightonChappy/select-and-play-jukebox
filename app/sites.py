@@ -1,28 +1,21 @@
-"""Spotify, YouTube and TikTok in their own jukebox windows, logged in to your own accounts.
+"""Spotify, YouTube and TikTok inside the jukebox window, logged in to your own accounts.
 
-The windows share the jukebox's browser storage, so you log in once and it is remembered.
-Closing one only hides it (whatever it is playing carries on, like the jukebox itself);
-its key on the jukebox brings it back. The jukebox music pauses when one of them starts
-playing, and they pause when the jukebox music starts.
+These sites refuse to load inside a web page, so each one gets its own WebView2 browser
+control, added to the jukebox's window and laid over the page area on its page (#/site/<name>).
+They share the jukebox's browser storage, so you log in once and it is remembered.
+Leaving the page only hides the site: whatever it is playing carries on.
+The jukebox music pauses when one of them starts playing, and they pause when the music starts.
 """
 import threading
 import time
 
-import webview
-
 import server
 
 SITES = {
-    "spotify": ("Spotify", "https://open.spotify.com/"),
-    "youtube": ("YouTube", "https://www.youtube.com/"),
-    "tiktok": ("TikTok", "https://www.tiktok.com/"),
+    "spotify": "https://open.spotify.com/",
+    "youtube": "https://www.youtube.com/",
+    "tiktok": "https://www.tiktok.com/",
 }
-
-# is anything playing in the page? (media session first: Spotify's player isn't always in the page)
-PLAYING_JS = """(() => {
-  try { if (navigator.mediaSession && navigator.mediaSession.playbackState === 'playing') return true; } catch (e) {}
-  return [...document.querySelectorAll('audio,video')].some(m => !m.paused && !m.ended && m.currentTime > 0 && !m.muted && m.volume > 0);
-})()"""
 PAUSE_JS = {
     "spotify": """(() => {
   const b = document.querySelector('[data-testid=control-button-playpause]');
@@ -32,107 +25,146 @@ PAUSE_JS = {
 }
 PAUSE_ALL = "document.querySelectorAll('audio,video').forEach(m => { try { m.pause(); } catch (e) {} })"
 
-_main = None
-_wins = {}
-_closing = False
+_main = None   # the pywebview window
+_views = {}    # name -> WebView2 control
+_shown = None
+_lock = threading.Lock()
 
 
-def _keep_popups_inside():
-    """Log-in buttons such as "Continue with Google" open a pop-up that has to talk back to the
-    page that opened it. The jukebox sends pop-ups to your web browser, which breaks that, so
-    in these windows WebView2 opens them itself instead."""
-    try:
-        from webview.platforms import edgechromium
-    except Exception:
-        return
-    orig = edgechromium.EdgeChrome.on_new_window_request
-    if getattr(orig, "_sites", False):
-        return
+def _ui(fn):
+    """Run fn on the window's own thread (WinForms controls may only be touched there)."""
+    from System import Func, Type
+    form = _main.native
+    out = {}
 
-    def on_new_window_request(self, sender, args):
+    def call():
+        out["r"] = fn(form)
+    form.Invoke(Func[Type](call))
+    return out.get("r")
+
+
+def _make(form, name):
+    from System import Uri
+    from webview.platforms.edgechromium import WebView2
+    main = form.browser.webview
+    wv = WebView2()
+    wv.CreationProperties = main.CreationProperties  # same storage and settings as the jukebox, so logins are kept
+    wv.Visible = False
+    form.Controls.Add(wv)
+
+    def ready(sender, args):
         try:
-            src = str(sender.Source)
-            if not src.startswith("http://127.0.0.1") and not src.startswith("http://localhost"):
-                return  # not handled: WebView2 opens its own pop-up window
+            wv.CoreWebView2.IsDocumentPlayingAudioChanged += lambda s, a: _audio_changed()
         except Exception:
             pass
-        return orig(self, sender, args)
+    wv.CoreWebView2InitializationCompleted += ready
+    wv.Source = Uri(SITES[name])
+    _views[name] = wv
+    return wv
 
-    on_new_window_request._sites = True
-    edgechromium.EdgeChrome.on_new_window_request = on_new_window_request
 
-
-def open_site(name):
-    """Show the site's window, opening it over the jukebox the first time."""
-    if name not in SITES or _main is None:
+def show(name, x, y, w, h, vw, vh):
+    """Lay the site over the page area: x, y, w, h in page pixels, vw x vh = the page's size."""
+    global _shown
+    if name not in SITES or _main is None or _main.native is None:
         return False
-    w = _wins.get(name)
-    if w is not None:
-        try:
-            w.show()
-            w.restore()
-            w.on_top = True  # bring it to the front
-            w.on_top = False
-        except Exception:
-            pass
+
+    def do(form):
+        from System.Drawing import Rectangle
+        wv = _views.get(name) or _make(form, name)
+        cs = form.browser.webview.ClientSize
+        sx, sy = cs.Width / max(vw, 1), cs.Height / max(vh, 1)
+        wv.Bounds = Rectangle(int(x * sx), int(y * sy), max(1, int(w * sx)), max(1, int(h * sy)))
+        for n, v in _views.items():
+            v.Visible = n == name
+        wv.BringToFront()
         return True
-    title, url = SITES[name]
-    try:
-        geo = dict(x=_main.x, y=_main.y, width=_main.width, height=_main.height)
-    except Exception:
-        geo = dict(width=1320, height=860)
-    app = server.settings().get("name") if hasattr(server, "settings") else None
-    w = webview.create_window(f"{title} · {app or 'Jukebox'}", url, min_size=(700, 500), background_color="#000000", **geo)
+    with _lock:
+        ok = _ui(do)
+        _shown = name if ok else None
+    return ok
 
-    def closing():
-        if _closing:
-            return True
-        threading.Timer(0.05, w.hide).start()  # hide, don't close, so it keeps playing and stays logged in
-        return False
-    w.events.closing += closing
-    w.events.closing._should_lock = True  # pywebview only honours "return False" when the handler runs in step
-    _wins[name] = w
-    return True
+
+def hide():
+    global _shown
+    if not _views or _main is None or _main.native is None:
+        return
+
+    def do(form):
+        for v in _views.values():
+            v.Visible = False
+    with _lock:
+        _ui(do)
+        _shown = None
+
+
+def reload(name):
+    def do(form):
+        from System import Uri
+        wv = _views.get(name)
+        if wv is not None:
+            wv.Source = Uri(SITES[name])
+    _ui(do)
+
+
+def back(name):
+    def do(form):
+        wv = _views.get(name)
+        if wv is not None and wv.CanGoBack:
+            wv.GoBack()
+    _ui(do)
+
+
+def _playing():
+    def do(form):
+        out = []
+        for n, v in _views.items():
+            try:
+                if v.CoreWebView2 is not None and v.CoreWebView2.IsDocumentPlayingAudio:
+                    out.append(n)
+            except Exception:
+                pass
+        return out
+    try:
+        return _ui(do) or []
+    except Exception:
+        return []
+
+
+def _audio_changed():
+    # this runs on the window's thread already; read the state just after it settles
+    threading.Timer(0.2, lambda: setattr(server, "SITES_PLAYING", _playing())).start()
 
 
 def pause_all():
-    for name, w in list(_wins.items()):
-        try:
-            w.evaluate_js(PAUSE_JS.get(name, PAUSE_ALL))
-        except Exception:
-            pass
+    def do(form):
+        for n, v in _views.items():
+            try:
+                if v.CoreWebView2 is not None:
+                    v.CoreWebView2.ExecuteScriptAsync(PAUSE_JS.get(n, PAUSE_ALL))
+            except Exception:
+                pass
+    try:
+        _ui(do)
+    except Exception:
+        pass
     server.SITES_PLAYING = []
 
 
-def close_all(*_):
-    global _closing
-    _closing = True
-    for w in list(_wins.values()):
-        try:
-            w.destroy()
-        except Exception:
-            pass
-
-
 def _watch():
-    while not _closing:
-        playing = []
-        for name, w in list(_wins.items()):
-            try:
-                if w.evaluate_js(PLAYING_JS) is True:
-                    playing.append(name)
-            except Exception:
-                pass
-        server.SITES_PLAYING = playing
-        time.sleep(1.5)
+    while True:
+        time.sleep(2)
+        if _views:
+            server.SITES_PLAYING = _playing()
 
 
 def install(main_window):
-    """Call before webview.start(): hooks the site windows into the jukebox server."""
+    """Call before webview.start(): hooks the sites into the jukebox server."""
     global _main
     _main = main_window
-    _keep_popups_inside()
-    server.SITE_OPEN = open_site
+    server.SITE_SHOW = show
+    server.SITE_HIDE = hide
     server.SITE_PAUSE = pause_all
-    main_window.events.closed += close_all
+    server.SITE_RELOAD = reload
+    server.SITE_BACK = back
     threading.Thread(target=_watch, daemon=True).start()
