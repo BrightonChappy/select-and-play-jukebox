@@ -1749,7 +1749,7 @@ function viewSite(name) {
 // put the site exactly over the frame; again whenever the window changes size
 async function sitePlace() {
   const host = $('#siteHost'); if (!SITE || !host) return;
-  const top = host.getBoundingClientRect().top, bottom = $('#panel').getBoundingClientRect().top - 10;
+  const top = host.getBoundingClientRect().top, bottom = matchMedia('(min-width:1500px) and (min-height:640px)').matches ? innerHeight - 16 : $('#panel').getBoundingClientRect().top - 10;  // wide window: the player is in the side rails, so use the full height
   host.style.height = Math.max(200, bottom - top) + 'px';
   if (SITE_EMBED === false || document.querySelector('#drawer.open,#full.open')) return siteHide();
   const r = host.getBoundingClientRect();
@@ -2064,7 +2064,7 @@ if ('mediaSession' in navigator) {
 const RAILS = matchMedia('(min-width:1500px) and (min-height:640px)');
 const panelH = () => { const r = document.documentElement.style; r.setProperty('--panel-h', RAILS.matches ? '0px' : $('#panel').offsetHeight + 'px'); r.setProperty('--sel-h', $('.selector').offsetHeight + 'px'); r.setProperty('--modes-h', $('.modes').offsetHeight + 'px'); };
 new ResizeObserver(panelH).observe($('.selector'));
-new ResizeObserver(panelH).observe($('#panel')); RAILS.addEventListener('change', () => { panelH(); renderSide(); });
+new ResizeObserver(panelH).observe($('#panel')); RAILS.addEventListener('change', () => { panelH(); renderSide(); if (SITE) sitePlace(); });
 
 // ───────────────────────────────────────────── boot
 async function boot(again) {
