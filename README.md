@@ -92,7 +92,7 @@ Open the Start menu and click **Uninstall Select & Play**. Your music files are 
 - **The installer says "Sorry, something went wrong".** Take a photo of the window and send it to whoever gave you the link. Usually the internet dropped out, so try running it again.
 - **The jukebox window is blank.** Run the installer again. It fixes the missing Windows part (WebView2).
 - **No music shows up.** Go to **Music folders** and tick the right folder, or use **Add another folder…**.
-- **Some songs are missing.** It plays MP3, M4A, FLAC, OGG, WAV and WMA files. Songs from Spotify, Apple Music or other streaming apps can't be played, because those aren't files on your PC.
+- **Some songs are missing.** It plays MP3, M4A, FLAC, OGG, WAV and WMA files. Songs from Spotify, Apple Music or other streaming apps aren't files on your PC, so they don't appear in the record rack. Use the **Spotify** key for Spotify.
 - **Windows Defender or antivirus complains.** The installer is a plain script you can read (`install.ps1`). It only installs Python, the add-ons listed in it, and the jukebox itself.
 
 ## What it connects to
