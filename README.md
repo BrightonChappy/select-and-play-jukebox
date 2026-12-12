@@ -1,6 +1,6 @@
 # Select & Play
 
-A jukebox for your Windows PC. It plays the music already on your computer, plus internet radio, podcasts and free music from the Internet Archive. You pick records like on an old-fashioned wallbox: press a letter and a number (A1, B4…) and it plays.
+A jukebox for your Windows PC. It plays the music already on your computer, plus internet radio, podcasts, free music from the Internet Archive, and Spotify, YouTube and TikTok. You pick records like on an old-fashioned wallbox: press a letter and a number (A1, B4…) and it plays.
 
 ![Select & Play: the record rack in the middle, now playing and up next on the left, the selection keys, played lately and suggestions on the right](docs/screenshot.jpg)
 
@@ -45,6 +45,9 @@ Press **Start the jukebox**. You can change any of this later under **Music fold
 | Search your songs | The search box at the top (or press **/**) |
 | Podcasts | **Podcasts** (or press **P**). Search for a show and press **+ Follow**. New episodes get a blue **New Episode** tag, and it suggests episodes you might like. |
 | Internet radio and free music | **Internet** (or press **I**) |
+| Spotify | **Spotify**. In Spotify press Share, then Copy link, and paste it in the box. Songs, albums, playlists, artists and podcasts play in Spotify's own player and are kept under **Your Spotify**. There are ready-made playlists to try too. Spotify plays 30-second previews unless you log in inside its player. |
+| YouTube | **YouTube**. Search for anything, or paste a YouTube link: a video, a playlist, or a channel (or just its @name). On a channel press **Follow channel** and it stays under **Your channels**. |
+| TikTok | **TikTok**. In TikTok press Share, then Copy link, and paste it in the box. Videos play here, one after another, and are kept under **Your TikToks**. A link to someone's page keeps them under **People**. |
 | Favourites | The ♥ next to any song |
 | Open it | Click the jukebox icon in the tray by the clock (or the desktop icon) |
 | Hide it | Close the window with the **X**. The music keeps playing, and it goes back to the tray. |
@@ -101,7 +104,8 @@ Everything about you stays on your PC (in `%LOCALAPPDATA%\SelectAndPlay`). It on
 - Apple's podcast directory, for searching podcasts. No Apple account is needed.
 - The Internet Archive (archive.org), for free music.
 - radio-browser.info, for radio stations.
-- YouTube, only if you use the Videos page.
+- YouTube, only if you use the YouTube or Videos pages.
+- Spotify and TikTok, only if you use their pages. You don't need an account for either; logging in to Spotify inside its player is optional.
 
 There are no accounts, no adverts and no tracking.
 

@@ -63,8 +63,8 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .navrow nav.dims{margin-top:0}
 #backBtn{flex:none}
 #backBtn:disabled{opacity:.4;cursor:default}
-.hright{display:flex;align-items:center;gap:var(--space-xs);flex:0 1 645px;min-width:min(100%,340px)}
-.hright .search{flex:1;min-width:0}
+.hright{display:flex;align-items:center;gap:var(--space-xs);flex:1 1 900px;min-width:min(100%,340px)}
+.hright .search{flex:1;min-width:12rem}
 .hright .key{text-decoration:none;padding:.45rem .9rem}
 
 /* ── internet page ──────────────────────────────────── */
@@ -341,6 +341,25 @@ input[type=range]::-moz-range-thumb{width:10px;height:16px;background:var(--colo
 .vroom.big .screen{width:min(100vw,calc(100vh * 16 / 9));border:0;box-shadow:none}
 .vroom.big .vexit{display:inline-flex;position:fixed;top:var(--space-sm);right:var(--space-sm);z-index:calc(var(--z-full) + 1)}
 /* results: a rack of clips */
+.eroom[hidden]{display:none}
+.eroom{margin-top:var(--space-md)}
+.eroom .cab{background:var(--color-frame);border-radius:4px;padding:var(--space-sm);display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:var(--space-sm)}
+.eroom.tt .cab{grid-template-columns:auto minmax(0,1fr)}
+.spl{position:relative;height:352px;background:var(--color-frame-2);border-radius:12px;overflow:hidden}
+.tscreen{position:relative;height:min(600px,64vh);aspect-ratio:9/16;background:#000;border:3px solid var(--color-key)}
+.spl iframe,.tscreen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.eroom .vside .note{font-size:var(--text-xs);color:var(--color-ink-2);margin:var(--space-2xs) 0 0}
+.vthumb.e img{position:absolute;inset:0;z-index:1}
+.vthumb.e .vplay{z-index:2}
+.vthumb.sq img{object-fit:contain;background:var(--color-frame)}
+.vthumb .ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--color-key);font-family:var(--font-display);font-weight:800;text-transform:uppercase;font-size:var(--text-xl)}
+.vcard .rmx{position:absolute;top:.3rem;right:.3rem;z-index:2;background:var(--color-ink);color:var(--color-paper);border-radius:2px;padding:.1rem .35rem;font-size:var(--text-xs);opacity:0}
+.vcard:hover .rmx{opacity:1}
+.sugg [data-ttur] svg,.vcard .rmx svg{width:14px;height:14px;display:block}
+.key.spot{background:oklch(68% 0.17 150);color:oklch(20% 0.04 150);border-bottom-color:oklch(50% 0.14 150)}
+.key.yt{background:oklch(55% 0.22 27);color:var(--color-strip);border-bottom-color:oklch(40% 0.17 27)}
+.key.tok{background:oklch(18% 0.01 270);color:var(--color-strip);border-bottom-color:oklch(80% 0.13 195)}
+.key.spot.lit,.key.yt.lit,.key.tok.lit{background:var(--color-lit);border-bottom-color:var(--color-lit-edge);color:var(--color-ink)}
 .vgrid{background:var(--color-frame);padding:var(--space-sm);border-radius:4px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,236px),1fr));gap:var(--space-sm)}
 .vcard{position:relative;background:var(--color-strip);border-top:4px solid var(--color-accent);border-bottom:4px solid var(--color-accent-2);cursor:pointer;display:flex;flex-direction:column;min-width:0}
 .vcard:hover{background:var(--color-paper)}
@@ -447,6 +466,9 @@ input[type=range]::-moz-range-thumb{width:10px;height:16px;background:var(--colo
     <div class="hright">
       <label class="search"><input id="q" type="text" placeholder="Search songs, artists, moods…" autocomplete="off" aria-label="Search"><kbd>/</kbd></label>
       <a class="key ink" id="topBtn" href="#/top" title="Your most played songs (M)">Most played</a>
+      <a class="key spot" id="spBtn" href="#/spotify" title="Spotify songs, albums and playlists">Spotify</a>
+      <a class="key yt" id="ytBtn" href="#/video/yt" title="YouTube videos, channels and playlists">YouTube</a>
+      <a class="key tok" id="ttBtn" href="#/tiktok" title="TikTok videos">TikTok</a>
       <a class="key ink" id="vidBtn" href="#/video" title="Music videos and any clip from the internet (W)">Videos</a>
       <a class="key ink" id="podBtn" href="#/pod" title="Your podcasts (P)">Podcasts</a>
       <a class="key red" id="netBtn" href="#/net" title="Free music from the internet (I)">Internet</a>
@@ -473,6 +495,37 @@ input[type=range]::-moz-range-thumb{width:10px;height:16px;background:var(--colo
       </div></aside>
     </div>
     <button class="key ink vexit" id="vExit">Exit big screen</button>
+  </section>
+  <section class="eroom" id="sroom" aria-label="Spotify player" hidden>
+    <div class="cab">
+      <div class="spl" id="spPlayer"><div class="vidle"><div>Spotify<small>Paste a Spotify link below, or pick a playlist to try.</small></div></div></div>
+      <aside class="vside"><div class="in">
+        <div class="lbl"><b>Now playing</b><span>Spotify</span></div>
+        <h2 id="spTitle">Nothing yet</h2>
+        <p class="by" id="spBy">Pick something below.</p>
+        <div class="vctl">
+          <button class="key" id="spSave" hidden>+ Your Spotify</button>
+          <a class="key" id="spWeb" href="#" target="_blank" rel="noopener" title="Open it on Spotify in your web browser" hidden>Open on Spotify</a>
+        </div>
+        <p class="note">Spotify plays 30-second previews here unless you log in inside the player (Log in, top right of it). Logged in, you get whole songs. Your music pauses while Spotify plays.</p>
+      </div></aside>
+    </div>
+  </section>
+  <section class="eroom tt" id="troom" aria-label="TikTok player" hidden>
+    <div class="cab">
+      <div class="tscreen" id="ttPlayer"><div class="vidle"><div>TikTok<small>Paste a TikTok link below.</small></div></div></div>
+      <aside class="vside"><div class="in">
+        <div class="lbl"><b>Now showing</b><span>TikTok</span></div>
+        <h2 id="ttTitle">Nothing yet</h2>
+        <p class="by" id="ttBy">Pick a video below.</p>
+        <div class="vctl">
+          <button class="key" id="ttPrev" title="Previous video">◀◀</button>
+          <button class="key red" id="ttNext" title="Next video">▶▶</button>
+          <a class="key" id="ttWeb" href="#" target="_blank" rel="noopener" title="Open it on TikTok in your web browser" hidden>Open on TikTok</a>
+        </div>
+        <p class="note">When one ends, the next of your TikToks plays. Your music pauses while a video plays.</p>
+      </div></aside>
+    </div>
   </section>
   <main id="page"></main>
 </div>
@@ -1609,7 +1662,7 @@ function vCard(x, i) {
     <button class="key sm vadd" data-vadd="${i}" title="Add to up next">+ Up next</button></div>`;
 }
 function vTop(src, q) {
-  return `<form class="netbox" data-vform="${src === 'recent' ? 'yt' : src}"><input type="text" name="q" value="${esc(q)}" placeholder="${src === 'ia' ? 'Type a film, cartoon or subject…' : 'Type a song, artist or anything you want to watch…'}" aria-label="Search for videos" autocomplete="off"><button class="key red">Search</button></form>
+  return `<form class="netbox" data-vform="${src === 'recent' ? 'yt' : src}"><input type="text" name="q" value="${esc(q)}" placeholder="${src === 'ia' ? 'Type a film, cartoon or subject…' : 'Type anything, or paste a YouTube link or @channel…'}" aria-label="Search for videos" autocomplete="off"><button class="key red">Search</button></form>
     <nav class="pages" aria-label="Where to look" style="--cols:${VID_SRC.length}">${VID_SRC.map(([k, l]) => `<a class="tab" href="#/video/${k}${q && k !== 'recent' ? '/' + enc(q) : ''}" ${k === src ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
 }
 function viewVideo(src, raw) {
@@ -1630,16 +1683,20 @@ function viewVideo(src, raw) {
   if (src === 'recent') sub = items.length ? `${items.length} clips you have watched, newest first` : 'Nothing watched yet.';
   else if (!q) {
     sub = src === 'ia' ? 'Free old films, newsreels, cartoons and concerts from the Internet Archive. Type some words above, or try one of these.'
-      : 'Music videos, live performances and any other clip from YouTube. Type some words above, or try one of these.';
-    body = `<div class="sugg">${(src === 'ia' ? VID_SUGG_IA : VID_SUGG).map(s => `<a class="key sm" href="#/video/${src}/${enc(s)}">${esc(s)}</a>`).join('')}</div>`;
+      : 'Music videos, live performances and any other clip from YouTube. Type some words above, paste a YouTube link (a video, playlist or channel), or try one of these.';
+    const chans = src === 'yt' ? S.ytChannels || [] : [];
+    body = (chans.length ? `<h2 class="sub-h">Your channels</h2><div class="sugg">${chans.map(c => `<a class="key sm yt" href="#/video/yt/${enc(c.q)}">${esc(c.name)}</a>`).join('')}</div><h2 class="sub-h">Or try</h2>` : '')
+      + `<div class="sugg">${(src === 'ia' ? VID_SUGG_IA : VID_SUGG).map(s => `<a class="key sm" href="#/video/${src}/${enc(s)}">${esc(s)}</a>`).join('')}</div>`;
   }
   else if (err) sub = err;
   else if (!res) sub = `Searching ${label}…`;
   else if (!items.length) sub = 'Nothing found. Try other words.';
   else sub = `${items.length} clips · click one to watch it on the screen · “+ Up next” lines them up`;
   if (items.length) body = `<div class="vgrid">${items.map(vCard).join('')}</div>`;
-  return `${vTop(src, q)}<div class="phead"><div><h1>${q ? '“' + esc(q) + '”' : src === 'recent' ? 'Recently watched' : 'Videos'}</h1><p>${esc(sub)}</p></div>
-    ${items.length ? `<div class="acts"><button class="key red" data-action="vall">Watch all</button><button class="key" data-action="vshuf">Random order</button></div>` : ''}</div>${body}`;
+  const ch = res?.channel, h1 = ch ? ch.name : res?.playlist ? res.playlist : q && isLink(q) ? 'YouTube link' : q ? '“' + q + '”' : src === 'recent' ? 'Recently watched' : src === 'yt' ? 'YouTube' : 'Videos';
+  const follow = ch ? (ytFollowing(ch.q) ? `<button class="key lit" data-ytunfollow="${esc(ch.q)}" title="Stop following">Following ✓</button>` : `<button class="key yt" data-ytfollow="${esc(JSON.stringify(ch))}">Follow channel</button>`) : '';
+  return `${vTop(src, q)}<div class="phead"><div><h1>${esc(h1)}</h1><p>${esc(sub)}</p></div>
+    ${items.length || follow ? `<div class="acts">${follow}${items.length ? `<button class="key red" data-action="vall">Watch all</button><button class="key" data-action="vshuf">Random order</button>` : ''}</div>` : ''}</div>${body}`;
 }
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-vplay],[data-vadd],[data-vjump],[data-vrm]'); if (!el) return;
@@ -1715,6 +1772,140 @@ function vBars() {
   return out;
 }
 
+
+// ───────────────────────────────────────────── Spotify and TikTok: pasted links, played in their own players
+// neither has a free search, so a link is looked up (/api/embed/info) and kept: S.spotify, S.tiktok, S.ttUsers (newest first)
+const SP_PICKS = [['37i9dQZF1DXcBWIGoYBM5M', 'Today’s Top Hits'], ['37i9dQZF1DWY4lFlS4Pnso', 'Hot Hits UK & Ireland'], ['37i9dQZF1DXbYM3nMM0oPk', 'Mega Hit Mix'],
+  ['37i9dQZF1DXaKIA8E7WcJj', 'All Out 60s'], ['37i9dQZF1DWTJ7xPn4vNaz', 'All Out 70s'], ['37i9dQZF1DX4UtSsGT1Sbe', 'All Out 80s'], ['37i9dQZF1DXbTxeAdrVG2l', 'All Out 90s'],
+  ['37i9dQZF1DWXRqgorJj26U', 'Rock Classics'], ['37i9dQZF1DWTx0xog3gN3q', 'Uplifting Soul Classics'], ['37i9dQZF1DX2UgsUIg75Vg', 'Chilled R&B'], ['37i9dQZF1DX4WYpdgoIcn6', 'Chill Hits'], ['37i9dQZF1DWWEJlAGA9gs0', 'Classical Essentials']];
+const SP_KIND = {track: 'Song', album: 'Album', playlist: 'Playlist', artist: 'Artist', show: 'Podcast', episode: 'Episode'};
+let SPC = null, spApi = null, SPCUR = null, TTI = -1, EBUSY = false;
+const isLink = q => /^(https?:\/\/|www\.)|^[\w.-]+\.(com|link)\//i.test(q) || /^spotify:/i.test(q);
+function openWeb(url) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+// the jukebox music and clips stop while Spotify or TikTok plays, and the other way round
+function holdMusic() { if (!audio.paused) { audio.pause(); toast('Music paused'); } if (vPlaying()) vPause(); }
+function embedsPause() { try { SPC?.pause(); } catch {} ttPost('pause'); }
+audio.addEventListener('play', embedsPause);
+function spLoadApi() {
+  if (!spApi) spApi = new Promise((res, rej) => {
+    window.onSpotifyIframeApiReady = res;
+    const s = document.createElement('script'); s.src = 'https://open.spotify.com/embed/iframe-api/v1';
+    s.onerror = () => { spApi = null; rej(new Error('offline')); }; document.head.appendChild(s);
+    setTimeout(() => rej(new Error('slow')), 10000);
+  });
+  return spApi;
+}
+function spPlay(it) {
+  SPCUR = it; renderSpSide(); spMark();
+  const uri = `spotify:${it.type}:${it.id}`, box = $('#spPlayer');
+  if (SPC) { SPC.loadUri(uri); SPC.play(); return; }
+  box.innerHTML = '<div id="spEl"></div>';
+  spLoadApi().then(api => api.createController($('#spEl'), {uri, width: '100%', height: 352}, c => {
+    SPC = c;
+    c.addListener('ready', () => { try { c.play(); } catch {} });
+    c.addListener('playback_update', e => { if (e.data && !e.data.isPaused && e.data.position > 0) holdMusic(); });
+  }), () => { if (SPCUR === it) box.innerHTML = `<iframe src="https://open.spotify.com/embed/${it.type}/${it.id}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`; });
+}
+function renderSpSide() {
+  const it = SPCUR, mine = it && (S.spotify || []).some(x => x.id === it.id);
+  $('#spTitle').textContent = it ? it.title : 'Nothing yet';
+  $('#spBy').textContent = it ? SP_KIND[it.type] || '' : 'Pick something below.';
+  $('#spWeb').hidden = !it; if (it) $('#spWeb').href = `https://open.spotify.com/${it.type}/${it.id}`;
+  $('#spSave').hidden = !it || mine;
+}
+function spMark() { document.querySelectorAll('[data-spplay]').forEach(c => c.classList.toggle('on', c.dataset.spplay === SPCUR?.id)); }
+function eCard(x, kind) {
+  const sq = kind === 'sp', play = sq ? `data-spplay="${esc(x.id)}"` : `data-ttplay="${esc(x.id)}"`;
+  return `<div class="vcard" role="button" tabindex="0" ${play} aria-label="Play ${esc(x.title)}">
+    <button class="rmx" data-${kind}rm="${esc(x.id)}" title="Remove" aria-label="Remove">${ic('x')}</button>
+    <div class="vthumb e${sq ? ' sq' : ''}">${x.thumb ? `<img src="${esc(x.thumb)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="ph">${sq ? 'Spotify' : 'TikTok'}</span><span class="vplay">${ic('play')}</span></div>
+    <div class="vmeta"><b>${esc(x.title)}</b><span>${esc(sq ? SP_KIND[x.type] || '' : x.by ? '@' + x.user : '')}</span></div></div>`;
+}
+const eBox = (kind, ph, btn) => `<form class="netbox" data-eform="${kind}"><input type="text" name="q" placeholder="${ph}" aria-label="Paste a link" autocomplete="off"><button class="key ${btn}">${EBUSY ? 'Looking…' : 'Go'}</button></form>`;
+function viewSpotify() {
+  const mine = S.spotify || [];
+  return `${eBox('sp', 'Paste a Spotify link, or type words to search Spotify…', 'spot')}
+    <div class="phead"><div><h1>Spotify</h1><p>In Spotify, press Share then Copy link on any song, album, playlist, artist or podcast, and paste it above. It plays here and is kept under Your Spotify. Typing words opens a Spotify search in your web browser.</p></div></div>
+    <h2 class="sub-h">Your Spotify</h2>${mine.length ? `<div class="vgrid">${mine.map(x => eCard(x, 'sp')).join('')}</div>` : '<p class="empty">Nothing kept yet. Paste a link above.</p>'}
+    <h2 class="sub-h">Playlists to try</h2><div class="sugg">${SP_PICKS.map(([id, t]) => `<button class="key sm" data-sppick="${id}">${esc(t)}</button>`).join('')}</div>`;
+}
+// TikTok's own player tells the page when a video plays or ends
+function ttPost(type) { try { $('#ttFrame')?.contentWindow.postMessage({type, 'x-tiktok-player': true}, '*'); } catch {} }
+window.addEventListener('message', e => {
+  if (!/^https:\/\/(www\.)?tiktok\.com$/.test(e.origin)) return;
+  let d = e.data; if (typeof d === 'string') { try { d = JSON.parse(d); } catch { return; } }
+  if (!d || !d['x-tiktok-player'] || d.type !== 'onStateChange') return;
+  if (d.value === 1) holdMusic();
+  if (d.value === 0) ttNext(true);
+});
+function ttPlay(i) {
+  const L = S.tiktok || [], it = L[i]; if (!it) return;
+  TTI = i;
+  $('#ttPlayer').innerHTML = `<iframe id="ttFrame" src="https://www.tiktok.com/player/v1/${it.id}?autoplay=1&music_info=1&description=1&rel=0" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+  holdMusic(); renderTtSide();
+}
+function ttNext(auto) { const L = S.tiktok || []; if (TTI < L.length - 1) return ttPlay(TTI + 1); if (!auto) toast('That’s the last one'); }
+function ttStop() { if ($('#ttFrame')) $('#ttPlayer').innerHTML = '<div class="vidle"><div>TikTok<small>Pick a video below.</small></div></div>'; }
+function renderTtSide() {
+  const L = S.tiktok || [], it = L[TTI];
+  $('#ttTitle').textContent = it ? it.title : 'Nothing yet';
+  $('#ttBy').textContent = it ? `@${it.user} · ${TTI + 1} of ${L.length}` : 'Pick a video below.';
+  $('#ttWeb').hidden = !it; if (it) $('#ttWeb').href = it.url;
+  $('#ttPrev').disabled = TTI <= 0; $('#ttNext').disabled = TTI >= L.length - 1;
+  document.querySelectorAll('[data-ttplay]').forEach(c => c.classList.toggle('on', c.dataset.ttplay === it?.id));
+}
+function viewTiktok() {
+  const mine = S.tiktok || [], users = S.ttUsers || [];
+  return `${eBox('tt', 'Paste a TikTok link, or type words to search TikTok…', 'tok')}
+    <div class="phead"><div><h1>TikTok</h1><p>In TikTok, press Share then Copy link and paste it above. Videos play here and are kept under Your TikToks. A link to someone’s page (tiktok.com/@name) keeps them under People. Typing words opens a TikTok search in your web browser.</p></div></div>
+    <h2 class="sub-h">Your TikToks</h2>${mine.length ? `<div class="vgrid">${mine.map(x => eCard(x, 'tt')).join('')}</div>` : '<p class="empty">Nothing kept yet. Paste a link above.</p>'}
+    <h2 class="sub-h">People</h2>${users.length ? `<div class="sugg">${users.map(u => `<span class="key sm"><a href="https://www.tiktok.com/@${esc(u)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">@${esc(u)}</a><button data-ttur="${esc(u)}" title="Remove" aria-label="Remove @${esc(u)}" style="color:inherit">${ic('x')}</button></span>`).join('')}</div><p class="whynote">They open on TikTok in your web browser.</p>` : '<p class="empty">Paste a link to someone’s TikTok page to keep them here.</p>'}`;
+}
+async function embedGo(kind, q) {
+  if (!isLink(q)) return openWeb(kind === 'sp' ? 'https://open.spotify.com/search/' + enc(q) : 'https://www.tiktok.com/search?q=' + enc(q));
+  EBUSY = true; route();
+  try {
+    const j = await netGet('/api/embed/info?u=' + enc(q));
+    if (kind === 'sp' && j.kind !== 'spotify') throw new Error('That’s not a Spotify link. TikTok links go on the TikTok page.');
+    if (kind === 'tt' && j.kind === 'spotify') throw new Error('That’s a Spotify link. It goes on the Spotify page.');
+    if (j.kind === 'spotify') { S.spotify = [j, ...(S.spotify || []).filter(x => x.id !== j.id)].slice(0, 200); save(); spPlay(j); }
+    else if (j.kind === 'tiktok') { S.tiktok = [j, ...(S.tiktok || []).filter(x => x.id !== j.id)].slice(0, 300); save(); ttPlay(0); }
+    else { S.ttUsers = [j.user, ...(S.ttUsers || []).filter(u => u !== j.user)]; save(); toast('@' + j.user + ' kept under People'); }
+  } catch (e) { toast(e.message); }
+  EBUSY = false; route();
+}
+document.addEventListener('submit', e => {
+  const f = e.target.closest('[data-eform]'); if (!f) return;
+  e.preventDefault(); const v = f.q.value.trim(); if (v && !EBUSY) embedGo(f.dataset.eform, v);
+}, true);
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-sprm],[data-ttrm],[data-ttur],[data-spplay],[data-ttplay],[data-sppick]'); if (!el) return;
+  e.stopPropagation(); e.preventDefault();
+  const d = el.dataset;
+  if (d.sprm) { S.spotify = (S.spotify || []).filter(x => x.id !== d.sprm); save(); renderSpSide(); return route(); }
+  if (d.ttrm) { const cur = (S.tiktok || [])[TTI]; S.tiktok = (S.tiktok || []).filter(x => x.id !== d.ttrm); TTI = cur ? S.tiktok.indexOf(cur) : -1; if (TTI < 0) ttStop(); save(); renderTtSide(); return route(); }
+  if (d.ttur) { S.ttUsers = (S.ttUsers || []).filter(u => u !== d.ttur); save(); return route(); }
+  if (d.spplay) return spPlay((S.spotify || []).find(x => x.id === d.spplay));
+  if (d.ttplay) return ttPlay((S.tiktok || []).findIndex(x => x.id === d.ttplay));
+  if (d.sppick) return spPlay({kind: 'spotify', type: 'playlist', id: d.sppick, title: SP_PICKS.find(p => p[0] === d.sppick)[1], thumb: ''});
+}, true);
+$('#spSave').onclick = async () => {
+  const it = SPCUR; if (!it) return;
+  let j = it; try { j = await netGet('/api/embed/info?u=' + enc(`https://open.spotify.com/${it.type}/${it.id}`)); } catch {}
+  S.spotify = [j, ...(S.spotify || []).filter(x => x.id !== j.id)]; save(); renderSpSide(); route(); toast('Kept under Your Spotify');
+};
+$('#ttPrev').onclick = () => { if (TTI > 0) ttPlay(TTI - 1); };
+$('#ttNext').onclick = () => ttNext(false);
+// YouTube channels you follow (S.ytChannels = [{name, q}]); a pasted channel link or @name shows its newest videos
+function ytFollowing(q) { return (S.ytChannels || []).some(c => c.q === q); }
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-ytfollow],[data-ytunfollow]'); if (!el) return;
+  e.stopPropagation();
+  if (el.dataset.ytfollow) { const c = JSON.parse(el.dataset.ytfollow); S.ytChannels = [c, ...(S.ytChannels || []).filter(x => x.q !== c.q)]; toast('Following ' + c.name); }
+  else S.ytChannels = (S.ytChannels || []).filter(x => x.q !== el.dataset.ytunfollow);
+  save(); route();
+}, true);
+
 const notFound = () => '<div class="phead"><div><h1>Not found</h1></div></div>';
 
 function route() {
@@ -1737,6 +1928,8 @@ function route() {
     case 'net': html = viewNet(a1, a2); cur = ''; break;
     case 'pod': html = viewPods(a1); cur = ''; break;
     case 'video': html = viewVideo(a1, a2); cur = ''; break;
+    case 'spotify': html = viewSpotify(); cur = ''; break;
+    case 'tiktok': html = viewTiktok(); cur = ''; break;
     default: html = viewBy('mood'); cur = 'mood';
   }
   page.innerHTML = html; renderDims(cur); markCurrent();
@@ -1747,6 +1940,12 @@ function route() {
   renderNP(); renderPlay(); if (!vOn()) audio.dispatchEvent(new Event('timeupdate'));
   if (onV && !a2 && a1 !== 'recent') page.querySelector('.netbox input')?.focus();
   $('#topBtn').classList.toggle('lit', v === 'top');
+  $('#sroom').hidden = v !== 'spotify'; $('#troom').hidden = v !== 'tiktok';
+  if (v !== 'tiktok') { ttStop(); TTI = -1; }
+  $('#spBtn').classList.toggle('lit', v === 'spotify'); $('#ttBtn').classList.toggle('lit', v === 'tiktok');
+  $('#ytBtn').classList.toggle('lit', onV && (a1 || 'yt') === 'yt');
+  if (v === 'spotify') { renderSpSide(); spMark(); }
+  if (v === 'tiktok') renderTtSide();
   $('#podBtn').classList.toggle('lit', v === 'pod' || a1.startsWith('pod-')); podBadge();
   $('#netBtn').classList.toggle('lit', v === 'net' || a1.startsWith('net-') || a1.startsWith('radio-'));
   if (v === 'net' && !a2) page.querySelector('.netbox input').focus();

@@ -1304,9 +1304,110 @@ def video_search(q, src):
     hit = video_cache.get(key)
     if hit and time.time() - hit[0] < 1800:
         return hit[1]
-    res = ia_video_search(q) if src == "ia" else yt_search(q)
+    res = ia_video_search(q) if src == "ia" else yt_link(q) if YT_LINK.match(q) else yt_search(q)
     video_cache[key] = (time.time(), res)
     return res
+
+
+# a pasted YouTube link (video, playlist or channel) or an @handle opens that, rather than searching for the words
+YT_LINK = re.compile(r"^(@[\w.\-]+$|(https?://)?(www\.|m\.|music\.)?(youtube\.com|youtu\.be)/)", re.I)
+
+
+def yt_link(q):
+    if not yt_dlp:
+        raise RuntimeError(NEED_YTDLP)
+    url = q if q.lower().startswith("http") else "https://www.youtube.com/" + q if q.startswith("@") else "https://" + q
+    url = url.replace("music.youtube.com", "www.youtube.com")
+    is_channel = bool(re.search(r"youtube\.com/(@[\w.\-]+|channel/[\w\-]+|c/[\w.\-]+|user/[\w.\-]+)(/(videos|featured|streams)?)?/?$", url))
+    if is_channel:
+        url = re.sub(r"/(videos|featured|streams)?/?$", "", url) + "/videos"
+    with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "extract_flat": "in_playlist",
+                           "skip_download": True, "playlistend": VIDEO_N}) as y:
+        r = y.extract_info(url, download=False)
+    entries = r.get("entries")
+    entries = [r] if entries is None else list(entries)
+    by = _text(r.get("channel") or r.get("uploader"))
+    items = []
+    for e in entries:
+        if not e or not e.get("id") or e.get("ie_key") not in (None, "Youtube") or len(e["id"]) != 11:
+            continue
+        items.append({"id": e["id"], "src": "yt", "title": _text(e.get("title")) or "Untitled",
+                      "by": _text(e.get("channel") or e.get("uploader")) or by, "dur": round(e.get("duration") or 0),
+                      "views": e.get("view_count") or 0, "live": e.get("live_status") == "is_live",
+                      "thumb": f"https://i.ytimg.com/vi/{e['id']}/hqdefault.jpg"})
+    out = {"items": items}
+    if is_channel and by:
+        out["channel"] = {"name": by, "q": r.get("uploader_url") or r.get("channel_url") or url.rsplit("/videos", 1)[0]}
+    elif r.get("_type") == "playlist" and r.get("title"):
+        out["playlist"] = _text(r.get("title"))
+    return out
+
+
+# ---------------------------------------------------------------- Spotify and TikTok links
+# neither has a free search, so a pasted link is looked up with their public oEmbed (title + picture) and played in their own player
+EMBED_HOSTS = {"open.spotify.com", "spotify.link", "spotify.app.link", "tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com"}
+BROWSER_UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"}
+embed_cache = {}
+
+
+def _oembed(base, url):
+    with urlopen(Request(base + "?url=" + quote(url, safe=""), headers=BROWSER_UA), timeout=15) as r:
+        return json.loads(r.read().decode("utf-8", "replace"))
+
+
+def embed_info(u):
+    u = u.strip()
+    m = re.match(r"^spotify:(track|album|playlist|artist|show|episode):([A-Za-z0-9]{22})$", u)
+    if m:
+        u = f"https://open.spotify.com/{m.group(1)}/{m.group(2)}"
+    if not re.match(r"^https?://", u, re.I):
+        u = "https://" + u
+    host = (urlparse(u).hostname or "").lower()
+    if host not in EMBED_HOSTS:
+        raise ValueError("That isn't a Spotify or TikTok link")
+    if u in embed_cache:
+        return embed_cache[u]
+    final = u
+    if host in ("spotify.link", "spotify.app.link", "vm.tiktok.com", "vt.tiktok.com") or "/t/" in u:
+        with urlopen(Request(u, headers=BROWSER_UA), timeout=15) as r:  # short link: follow it to the real page
+            final = r.geturl()
+    m = re.search(r"open\.spotify\.com/(?:intl-[\w\-]+/)?(?:embed/)?(track|album|playlist|artist|show|episode)/([A-Za-z0-9]{22})", final)
+    if m:
+        kind, sid = m.groups()
+        page = f"https://open.spotify.com/{kind}/{sid}"
+        try:
+            o = _oembed("https://open.spotify.com/oembed", page)
+        except (HTTPError, URLError, OSError, ValueError):
+            o = {}
+        out = {"kind": "spotify", "type": kind, "id": sid, "url": page,
+               "title": _text(o.get("title")) or kind.title(), "thumb": o.get("thumbnail_url") or ""}
+    else:
+        m = re.search(r"tiktok\.com/@([\w.\-]+)/(?:video|photo)/(\d+)", final)
+        if m:
+            user, vid = m.groups()
+            page = f"https://www.tiktok.com/@{user}/video/{vid}"
+            try:
+                o = _oembed("https://www.tiktok.com/oembed", page)
+            except (HTTPError, URLError, OSError, ValueError):
+                o = {}
+            if not o.get("title") and yt_dlp:  # TikTok's oEmbed often leaves out the words and picture
+                try:
+                    with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "skip_download": True}) as y:
+                        r = y.extract_info(page, download=False)
+                    o = {"title": (r.get("description") or r.get("title") or "")[:200], "author_name": r.get("uploader") or r.get("creator"),
+                         "author_unique_id": r.get("uploader") or user, "thumbnail_url": r.get("thumbnail") or ""}
+                except Exception:
+                    pass
+            out = {"kind": "tiktok", "id": vid, "url": page, "user": o.get("author_unique_id") or user,
+                   "by": _text(o.get("author_name")) or "@" + user, "title": _text(o.get("title")) or "TikTok by @" + user,
+                   "thumb": o.get("thumbnail_url") or ""}
+        else:
+            m = re.search(r"tiktok\.com/@([\w.\-]+)", final)
+            if not m:
+                raise ValueError("Couldn't find a song, playlist or video in that link")
+            out = {"kind": "tiktok-user", "user": m.group(1), "url": f"https://www.tiktok.com/@{m.group(1)}"}
+    embed_cache[u] = out
+    return out
 
 
 def ia_video_file(ident):
@@ -1562,6 +1663,14 @@ class Handler(BaseHTTPRequestHandler):
                 who = "The Internet Archive" if src == "ia" else "YouTube"
                 msg = str(e) if isinstance(e, RuntimeError) else f"{who} didn't answer ({e})"
                 return self.send_json({"error": msg[:300]}, 502)
+        if path == "/api/embed/info":
+            u = parse_qs(urlparse(self.path).query).get("u", [""])[0][:500]
+            try:
+                return self.send_json(embed_info(u))
+            except ValueError as e:
+                return self.send_json({"error": str(e)}, 400)
+            except (HTTPError, URLError, OSError) as e:
+                return self.send_json({"error": f"Couldn't look that link up ({e})"}, 502)
         m = re.match(r"^/api/video/ia/([\w.\-]+)$", path)
         if m:
             try:
